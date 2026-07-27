@@ -5,49 +5,24 @@ import {
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { MastodonProvider } from '@gitroom/nestjs-libraries/integrations/social/mastodon.provider';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
-import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 import { Integration } from '@prisma/client';
 
 export class MastodonCustomProvider extends MastodonProvider {
   override identifier = 'mastodon-custom';
   override name = 'M. Instance';
   override maxConcurrentJob = 5; // Custom Mastodon instances typically have generous limits
-  editor = 'normal' as const;
+  override editor = 'normal' as const;
 
   async externalUrl(url: string) {
-    const form = new FormData();
-    form.append('client_name', 'Postiz');
-    form.append(
-      'redirect_uris',
-      `${process.env.FRONTEND_URL}/integrations/social/mastodon`
-    );
-    form.append('scopes', this.scopes.join(' '));
-    form.append('website', process.env.FRONTEND_URL!);
-    const { client_id, client_secret, ...all } = await (
-      await fetch(url + '/api/v1/apps', {
-        method: 'POST',
-        body: form,
-        // @ts-ignore - undici-only option; blocks SSRF to internal IPs
-        dispatcher: getSsrfSafeDispatcher(),
-      })
-    ).json();
-
-    return {
-      client_id,
-      client_secret,
-    };
+    return this.registerApplication(url);
   }
-  override async generateAuthUrl(
-    refresh?: string,
-    external?: ClientInformation
-  ) {
+
+  override async generateAuthUrl(external?: ClientInformation) {
     const state = makeId(6);
     const url = this.generateUrlDynamic(
       external?.instanceUrl!,
       state,
-      external?.client_id!,
-      process.env.FRONTEND_URL!,
-      refresh
+      external?.client_id!
     );
 
     return {
@@ -76,14 +51,11 @@ export class MastodonCustomProvider extends MastodonProvider {
   override async post(
     id: string,
     accessToken: string,
-    postDetails: PostDetails[]
+    postDetails: PostDetails[],
+    integration: Integration
   ): Promise<PostResponse[]> {
-    return this.dynamicPost(
-      id,
-      accessToken,
-      process.env.MASTODON_URL || 'https://mastodon.social',
-      postDetails
-    );
+    const { instanceUrl } = this.getInstanceDetails(integration);
+    return this.dynamicPost(id, accessToken, instanceUrl, postDetails);
   }
 
   override async comment(
@@ -94,12 +66,13 @@ export class MastodonCustomProvider extends MastodonProvider {
     postDetails: PostDetails[],
     integration: Integration
   ): Promise<PostResponse[]> {
+    const { instanceUrl } = this.getInstanceDetails(integration);
     return this.dynamicComment(
       id,
       postId,
       lastCommentId,
       accessToken,
-      process.env.MASTODON_URL || 'https://mastodon.social',
+      instanceUrl,
       postDetails
     );
   }
