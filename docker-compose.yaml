@@ -4,31 +4,30 @@ services:
     restart: unless-stopped
 
     environment:
-      # URLs públicas, sin :5000
+      # URLs PÚBLICAS (Las que ves en el navegador)
       MAIN_URL: "https://postiz.ygsuo9.easypanel.host"
       FRONTEND_URL: "https://postiz.ygsuo9.easypanel.host"
       NEXT_PUBLIC_BACKEND_URL: "https://postiz.ygsuo9.easypanel.host/api"
 
-      # Fuerza la URL pública aunque el bundle tuviese localhost:4007
-      NEXT_PUBLIC_OVERRIDE_BACKEND_URL: "https://postiz.ygsuo9.easypanel.host/api"
-
-      # Interno: frontend SSR -> backend del mismo contenedor
+      # INTERNA (comunicación dentro del mismo contenedor)
       BACKEND_INTERNAL_URL: "http://localhost:3000"
 
+      # OAuth
+      NEXTAUTH_URL: "https://postiz.ygsuo9.easypanel.host"
       JWT_SECRET: "58aaaa79296d42d96c26a89328e210f7711426e6ff3f8665edfb5e1a27c1bcd7"
 
-      # Servicios internos Docker
+      # Base de datos y Redis (internos)
       DATABASE_URL: "postgresql://postiz-user:postiz-password@postiz-postgres:5432/postiz-db-local"
       REDIS_URL: "redis://postiz-redis:6379"
       TEMPORAL_ADDRESS: "temporal:7233"
 
-      # Postiz
+      # Configuración de Postiz
       IS_GENERAL: "true"
       DISABLE_REGISTRATION: "false"
       RUN_CRON: "true"
       DISALLOW_PLUS: "true"
 
-      # Sin RESEND_API_KEY ni SMTP: no se mandan emails de activación
+      # Almacenamiento local
       STORAGE_PROVIDER: "local"
       UPLOAD_DIRECTORY: "/uploads"
       NEXT_PUBLIC_UPLOAD_DIRECTORY: "/uploads"
